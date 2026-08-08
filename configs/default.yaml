@@ -1,0 +1,44 @@
+dataset:
+  name: VOC2012
+  image_dir: data/VOCdevkit/VOC2012/JPEGImages
+  annotation_file: data/voc_2012_val.json
+  split: val
+
+model:
+  name: sam
+  backbone: vit_h
+  checkpoint: checkpoints/sam_vit_h_4b8939.pth
+  device: auto
+  use_fp16: false
+  min_free_memory_gb: 6.0
+
+hq_model:
+  name: hq_sam
+  backbone: vit_h
+  checkpoint: checkpoints/sam_hq_vit_h.pth
+  source_dir: third_party/sam-hq
+  device: auto
+  use_fp16: false
+  min_free_memory_gb: 6.0
+  hq_token_only: false
+
+evaluation:
+  boundary_width: 5
+  noise_levels:
+    - 0
+    - 0.05
+    - 0.10
+    - 0.20
+  multimask_output: false
+  mask_threshold: 0.0
+  seed: 42
+  sample_count: 5
+  visualization_count: 10
+  progress_save_every: 25
+
+outputs:
+  root_dir: outputs
+  predictions_dir: outputs/predictions
+  metrics_dir: outputs/metrics
+  visualizations_dir: outputs/visualizations
+  logs_dir: outputs/logs

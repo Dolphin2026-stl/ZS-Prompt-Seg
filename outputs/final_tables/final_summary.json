@@ -1,0 +1,58 @@
+{
+  "clean_baseline": [
+    {
+      "model": "SAM",
+      "num_instances": 3403,
+      "mIoU": 0.7724029088671703,
+      "Boundary_IoU": 0.6555482789602662,
+      "Boundary_Fscore": 0.9030440383430409
+    },
+    {
+      "model": "HQ-SAM",
+      "num_instances": 3403,
+      "mIoU": 0.7737357371511869,
+      "Boundary_IoU": 0.6464840907553067,
+      "Boundary_Fscore": 0.8995992180108746
+    }
+  ],
+  "noise_robustness": [
+    {
+      "model": "SAM",
+      "noise_level": 10,
+      "mIoU": 0.735613476010014,
+      "Boundary_IoU": 0.6198203309888255,
+      "Boundary_Fscore": 0.8582325862386514
+    },
+    {
+      "model": "SAM",
+      "noise_level": 20,
+      "mIoU": 0.6271994856189531,
+      "Boundary_IoU": 0.5284776469840992,
+      "Boundary_Fscore": 0.7495580427130116
+    },
+    {
+      "model": "HQ-SAM",
+      "noise_level": 10,
+      "mIoU": 0.747142539165194,
+      "Boundary_IoU": 0.6170227214082484,
+      "Boundary_Fscore": 0.8631529573071897
+    },
+    {
+      "model": "HQ-SAM",
+      "noise_level": 20,
+      "mIoU": 0.6579348313105052,
+      "Boundary_IoU": 0.5345839919511975,
+      "Boundary_Fscore": 0.7646519192764345
+    }
+  ],
+  "hard_case_recommendations": {
+    "num_available": 41,
+    "num_selected": 6,
+    "file": "outputs/failure_cases/paper_cases.json"
+  },
+  "artifacts": {
+    "clean_table": "outputs/final_tables/clean_comparison.csv",
+    "noise_table": "outputs/final_tables/noise_robustness.csv",
+    "paper_notes": "outputs/final_tables/paper_notes.md"
+  }
+}

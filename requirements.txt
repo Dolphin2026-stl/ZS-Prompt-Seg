@@ -1,0 +1,27 @@
+# Python 3.10 baseline. These wheels target CUDA 11.8; the NVIDIA driver must be compatible.
+--extra-index-url https://download.pytorch.org/whl/cu118
+torch==2.1.2+cu118
+torchvision==0.16.2+cu118
+torchaudio==2.1.2+cu118
+
+# Model implementations from the official repositories.
+git+https://github.com/facebookresearch/segment-anything.git
+git+https://github.com/SysCV/sam-hq.git
+timm
+
+# COCO/VOC annotation handling.
+pycocotools
+
+# Configuration, numerical processing, and image I/O.
+PyYAML
+numpy
+Pillow
+scipy
+scikit-image
+opencv-python
+
+# Evaluation, visualization, and progress reporting.
+pandas
+matplotlib
+seaborn
+tqdm

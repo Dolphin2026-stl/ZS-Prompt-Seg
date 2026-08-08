@@ -1,0 +1,53 @@
+# Model checkpoints
+*.pth
+checkpoints/
+
+# Datasets and generated annotations
+data/
+VOCdevkit/
+
+# Large generated predictions and private run metadata
+outputs/predictions/
+outputs/**/*.npz
+outputs/**/*.log
+outputs/noise_experiment/noise_summary.json
+outputs/noise_experiment/noisy_bboxes.json
+outputs/noise_experiment/progress.json
+outputs/noise_experiment/results/
+outputs/failure_cases/visualizations/
+outputs/failure_cases/paper_cases/
+outputs/visualizations/
+
+# External source checkouts
+third_party/sam-hq/
+
+# Python caches and environments
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# LaTeX intermediate files (PDFs remain tracked)
+paper/out/
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+
+# Local editor and environment files
+.vscode/
+.idea/
+.env
+.env.*
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+desktop.ini

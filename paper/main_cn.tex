@@ -1,0 +1,106 @@
+\documentclass{article}
+\usepackage{neurips_2025}
+\usepackage[UTF8,heading=false,scheme=plain]{ctex}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{multirow}
+\setCJKmainfont{Microsoft YaHei}
+
+\title{超越精确提示：不完美框提示下零样本可提示分割模型的边界鲁棒性评估}
+\author{匿名作者}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+可提示分割系统通常在精确提示下进行评估，但检测器生成的边界框不可避免地存在定位误差。本文在 PASCAL VOC 2012 分割验证集（1,449 张图像、3,403 个实例）上，对采用 ViT-H 骨干的 SAM 与 HQ-SAM 进行受控零样本比较。两种模型均仅接收边界框提示，真实掩码仅用于离线评估。除掩码交并比（mIoU）外，我们还使用五像素容忍度的 Boundary IoU 和 Boundary F-score，并分别以目标框尺寸的 10\% 和 20\% 扰动四条边。在干净框条件下，两种模型表现相近：HQ-SAM 的 mIoU 略高（0.7737 对 0.7724），而 SAM 的边界指标更高。在噪声框条件下，HQ-SAM 获得更高的 mIoU，并在较严重的 20\% 扰动下体现出更明确的优势。困难案例表明，面向边界的精细化机制在提示定位不准确时可能更有价值，但并不保证在所有场景中产生更好的边界。
+\end{abstract}
+
+\section{引言}
+Segment Anything Model（SAM）表明，大规模视觉模型能够依据简单提示生成高质量分割掩码\cite{kirillov2023segment}。其零样本接口使可提示分割适用于难以收集任务专用训练数据的场景。然而，实际边界框通常由目标检测器或人工提供，不会始终与目标精确对齐。轻微的定位误差可能改变掩码解码器关注的区域，尤其会影响遮挡、相邻目标和模糊边界。
+
+标准区域重叠指标（如 mIoU）可能掩盖这类现象。细长结构、相邻实例以及后续几何测量均依赖边界质量，而区域 IoU 并不能直接反映边界偏差。HQ-SAM 在 SAM 基础上增加高质量掩码输出分支，以改善细节保持能力\cite{sam_hq2023}。由此产生一个具体问题：面向高质量边界的模型改进，能否同时提升模型对不准确框提示的鲁棒性？
+
+本文采用统一且无需训练的实验协议回答这一问题。SAM 与 HQ-SAM 使用相同容量的 ViT-H 骨干、相同的 VOC 验证实例以及完全相同的随机扰动框。本文贡献如下：
+\begin{enumerate}
+\item 建立可复现的 SAM/HQ-SAM 零样本框提示评估协议；
+\item 在 mIoU 之外，引入 Boundary IoU 与 Boundary F-score 进行边界感知比较；
+\item 在 10\% 和 20\% 框扰动下开展受控鲁棒性实验；
+\item 通过定量筛选与可视化分析模型差异显著的困难案例。
+\end{enumerate}
+
+\section{相关工作}
+SAM 通过大规模训练建立了支持点、框和掩码等多种提示的通用分割接口\cite{kirillov2023segment}。HQ-SAM 在保留 SAM 提示接口的同时，引入专用的高质量掩码预测路径\cite{sam_hq2023}。这些模型拓展了交互式与提示条件分割的能力，但多数已有比较默认提示较为精确。Boundary IoU 和轮廓 F-score 等边界感知指标，相比区域重叠指标更能反映形状保真度。本文将这两条研究脉络结合起来，在显式框扰动条件下评估边界质量。
+
+\section{方法}
+\subsection{任务与推理流程}
+给定 RGB 图像 $I$ 和实例边界框 $b=[x_1,y_1,x_2,y_2]$，模型预测二值掩码
+\begin{equation}
+  \hat{M}=f_\theta(I,b),
+\end{equation}
+其中 $f_\theta$ 表示采用 ViT-H 图像编码器的 SAM 或 HQ-SAM。模型参数保持冻结，并以零样本方式运行。真实分割掩码从不作为模型输入，仅在推理完成后用于计算评价指标。
+
+\subsection{边界框扰动}
+对于噪声等级 $\alpha\in\{0.10,0.20\}$，独立扰动边界框的四条边：
+\begin{align}
+ x_1'&=x_1+u_1w, & x_2'&=x_2+u_2w,\\
+ y_1'&=y_1+u_3h, & y_2'&=y_2+u_4h,
+\end{align}
+其中 $w=x_2-x_1$、$h=y_2-y_1$，且 $u_i\sim\mathcal{U}(-\alpha,\alpha)$。扰动后的坐标被裁剪到图像范围内，并在需要时重新排序，以保证框有效。固定随机种子为 42，使两种模型使用完全相同的噪声框。
+
+\subsection{评价指标}
+本文报告二值掩码 IoU，即 $|M\cap\hat M|/|M\cup\hat M|$。边界从掩码中提取，并使用五像素膨胀容忍范围进行匹配。Boundary IoU 衡量容忍边界区域的重叠程度；Boundary F-score 是相同容忍距离下边界精确率与召回率的调和平均。所有指标均在 3,403 个实例上取平均。
+
+\section{实验设置}
+\subsection{数据集}
+实验使用 PASCAL VOC 2012 分割验证集，共包含 1,449 张图像和 3,403 个标注实例。官方实例掩码被转换为 COCO 风格多边形，并在评估阶段栅格化为二值掩码。所有图像保留原始分辨率。
+
+\subsection{实现细节}
+两种模型均采用 ViT-H 骨干与官方检查点。推理仅使用边界框提示，不进行训练或微调。干净条件使用真实标注框；鲁棒性实验使用上述 10\% 和 20\% 扰动。边界指标的容忍距离统一设为五像素。两种模型采用相同的图像顺序、实例集合、随机种子和指标实现。
+
+\section{实验结果}
+\subsection{干净框比较}
+\begin{table}[t]
+\centering
+\caption{真实干净边界框条件下的模型比较。粗体表示该列最优结果。}
+\label{tab:clean-cn}
+\input{tables/clean_comparison_cn.tex}
+\end{table}
+
+如表~\ref{tab:clean-cn} 所示，两种模型在干净框条件下表现相近。HQ-SAM 将 mIoU 从 0.7724 提升至 0.7737，但 SAM 的 Boundary IoU（0.6555 对 0.6465）和 Boundary F-score（0.9030 对 0.8996）更高。因此，高质量掩码分支并不意味着在该协议下始终具有更好的干净边界表现。
+
+\subsection{框噪声鲁棒性}
+\begin{table}[t]
+\centering
+\caption{对边界框四条边进行独立扰动时的鲁棒性结果。}
+\label{tab:noise-cn}
+\input{tables/noise_robustness_cn.tex}
+\end{table}
+
+表~\ref{tab:noise-cn} 展示了不准确提示造成的性能下降。在 10\% 噪声下，HQ-SAM 的 mIoU 与 Boundary F-score 更高，而 SAM 的 Boundary IoU 略高。在 20\% 噪声下，HQ-SAM 在全部三项指标上领先，其中 mIoU 为 0.6579，对比 SAM 的 0.6272；Boundary F-score 为 0.7647，对比 SAM 的 0.7496。由此可见，HQ-SAM 的优势在较严重扰动下更明显，但它并未在每个噪声等级和每项指标上都占优。
+
+\section{定性分析}
+图~\ref{fig:cases-cn} 展示了六个代表性困难案例。这些实例依据较低的 SAM Boundary IoU 和较大的 HQ-SAM 提升幅度自动筛选。部分案例呈现出明显的边界修正，但这些案例旨在分析典型失败模式，而不是证明 HQ-SAM 在所有实例上都更优。所有对比图均来自冻结模型的已有预测，并使用相同的真实实例进行评价。
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.31\textwidth]{figures/case_01_image_451_instance_1154_comparison.png}\hfill
+\includegraphics[width=0.31\textwidth]{figures/case_02_image_1437_instance_3362_comparison.png}\hfill
+\includegraphics[width=0.31\textwidth]{figures/case_03_image_1090_instance_2471_comparison.png}\\
+\includegraphics[width=0.31\textwidth]{figures/case_04_image_1201_instance_2725_comparison.png}\hfill
+\includegraphics[width=0.31\textwidth]{figures/case_05_image_1126_instance_2570_comparison.png}\hfill
+\includegraphics[width=0.31\textwidth]{figures/case_06_image_1339_instance_3089_comparison.png}
+\caption{代表性困难案例。每张对比图依次包含原始图像、真实边界、SAM 预测、HQ-SAM 预测以及彩色编码的边界误差比较。}
+\label{fig:cases-cn}
+\end{figure*}
+
+\section{结论}
+本文对 SAM 与 HQ-SAM 在干净框和不完美框提示下进行了受控零样本比较。两种模型在干净条件下表现接近，HQ-SAM 并未呈现普遍的边界优势。在框提示存在噪声时，HQ-SAM 在区域重叠和 Boundary F-score 上表现出更强鲁棒性，且优势在 20\% 扰动下更明显。本文的局限性包括仅使用一个数据集、仅评估 ViT-H 模型和框提示，以及未进行训练或微调。未来工作可扩展到更多数据集、骨干网络和提示类型，并研究真实检测框、目标尺度及遮挡程度对鲁棒性的影响。
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}
